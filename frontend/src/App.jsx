@@ -21,12 +21,29 @@ export default function App() {
   if (!user) return <Auth onLogin={save} />
   return (
     <main>
+      <div className="map" aria-hidden="true">
+        <svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
+          <path d="M80 820 C80 620 340 680 300 460 S60 300 180 120" />
+          <path d="M1520 80 C1520 300 1240 260 1300 480 S1560 640 1400 820" />
+          {[[80, 820], [180, 120], [1520, 80], [1400, 820]].map(([x, y]) => <g key={x} transform={`translate(${x} ${y})`}><circle r="22" /><circle r="8" className="dot" /></g>)}
+        </svg>
+      </div>
       <header><h1>🛵 Delivery</h1><span>{user.name}<small>{user.role}</small></span><button className="plain" onClick={() => save(null)}>Log out</button></header>
       {user.role === 'customer' && <Shop />}
       {user.role === 'store' && <Products />}
       {user.role === 'admin' && <Users />}
       <Orders role={user.role} />
     </main>
+  )
+}
+
+function Scene() {
+  return (
+    <div className="scene" aria-hidden="true">
+      {['🍔', '📦', '🍕', '🛍️', '🥤', '🎁'].map((icon, i) => <span className={`float f${i}`} key={icon}>{icon}</span>)}
+      <div className="city">{[90, 150, 110, 190, 130, 80, 170, 120, 200, 100, 140, 90].map((h, i) => <b key={i} style={{ height: h }} />)}</div>
+      <div className="highway"><span className="van">🚚</span><span className="bike">🛵</span></div>
+    </div>
   )
 }
 
@@ -38,8 +55,9 @@ function Auth({ onLogin }) {
     run(async () => onLogin(await api(isNew ? '/auth/register' : '/auth/login', 'POST', f)))
   }
   return (
+    <>
+    <Scene />
     <main className="auth">
-      <div className="logo">🛵</div>
       <p>Food and goods delivered to your door</p>
       <h1>{isNew ? 'Create account' : 'Log in'}</h1>
       <form onSubmit={submit}>
@@ -51,6 +69,7 @@ function Auth({ onLogin }) {
       </form>
       <button className="link" onClick={() => setNew(!isNew)}>{isNew ? 'I already have an account' : 'Create a new account'}</button>
     </main>
+    </>
   )
 }
 
@@ -78,6 +97,7 @@ function Shop() {
       <div className="grid">
         {products.map(p => (
           <div className="product" key={p.id}>
+            {p.image ? <img className="photo" src={p.image} alt={p.name} /> : <div className="photo">No photo</div>}
             <h3>{p.name}</h3>
             <span>Rs. {p.price}</span>
             <div className="qty">
@@ -93,6 +113,20 @@ function Shop() {
   )
 }
 
+// shrink the photo in the browser before saving it
+async function shrink(file) {
+  const img = await createImageBitmap(file)
+  const scale = Math.min(1, 500 / Math.max(img.width, img.height))
+  const canvas = document.createElement('canvas')
+  canvas.width = img.width * scale
+  canvas.height = img.height * scale
+  const ctx = canvas.getContext('2d')
+  ctx.fillStyle = '#fff'
+  ctx.fillRect(0, 0, canvas.width, canvas.height)
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
+  return canvas.toDataURL('image/jpeg', 0.8)
+}
+
 function Products() {
   const [list, setList] = useState([])
   const load = () => run(async () => setList(await api('/my-products')))
@@ -102,7 +136,9 @@ function Products() {
     const form = e.target
     const f = Object.fromEntries(new FormData(form))
     run(async () => {
-      await api(id ? `/products/${id}` : '/products', id ? 'PUT' : 'POST', { name: f.name, price: +f.price })
+      const image = f.photo?.size ? await shrink(f.photo) : null
+      await api(id ? `/products/${id}` : '/products', id ? 'PUT' : 'POST', { name: f.name, price: +f.price, image })
+      form.photo.value = ''
       if (!id) form.reset()
       load()
     })
@@ -114,6 +150,8 @@ function Products() {
         <form key={p.id || 'new'} onSubmit={e => save(e, p.id)}>
           <input name="name" defaultValue={p.name} placeholder="Product name" required />
           <input name="price" type="number" step="0.01" min="0.01" defaultValue={p.price} placeholder="Price" required />
+          {p.image && <img className="thumb" src={p.image} alt={p.name} />}
+          <input name="photo" type="file" accept="image/*" aria-label="Product photo" />
           <button>{p.id ? 'Save' : 'Add'}</button>
           {p.id && <button type="button" className="plain" onClick={() => run(async () => { await api(`/products/${p.id}`, 'DELETE'); load() })}>Delete</button>}
         </form>
@@ -141,6 +179,11 @@ function Orders({ role }) {
       {orders.map(o => (
         <article key={o.id}>
           <div className="top"><b>Order #{o.id}</b><mark className={o.status}>{o.status.replaceAll('_', ' ')}</mark></div>
+          {o.status !== 'cancelled' && (
+            <div className="road" aria-hidden="true">
+              <span className={o.status === 'delivered' ? 'rider arrived' : 'rider'} style={{ left: `${(steps.indexOf(o.status) + 1) * 20}%` }}><i>🛵</i></span>
+            </div>
+          )}
           {o.status !== 'cancelled' && (
             <ol className="track">
               {steps.map((st, i) => <li key={st} className={i <= steps.indexOf(o.status) ? 'done' : ''}>{st.replaceAll('_', ' ')}</li>)}

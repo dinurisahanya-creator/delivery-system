@@ -24,6 +24,8 @@ using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<Db>();
     db.Database.EnsureCreated();
+    // adds the image column to a database created by the earlier version
+    db.Database.ExecuteSqlRaw("""ALTER TABLE products ADD COLUMN IF NOT EXISTS "Image" text""");
     if (!db.Users.Any(u => u.Role == "admin"))
     {
         var a = new User { Name = "Admin", Email = app.Configuration["Admin:Email"]!, Role = "admin" };
@@ -83,9 +85,10 @@ api.MapGet("/my-products", async (ClaimsPrincipal me, Db db) =>
 api.MapPost("/products", async (ProductInput r, ClaimsPrincipal me, Db db) =>
 {
     if (string.IsNullOrWhiteSpace(r.Name) || r.Price <= 0) return Results.BadRequest("Enter a name and a price");
+    if (r.Image is not null && (!r.Image.StartsWith("data:image/") || r.Image.Length > 500_000)) return Results.BadRequest("Choose a smaller image");
     var uid = Id(me);
     var s = await db.Stores.FirstAsync(x => x.OwnerId == uid);
-    db.Products.Add(new Product { StoreId = s.Id, Name = r.Name, Price = r.Price });
+    db.Products.Add(new Product { StoreId = s.Id, Name = r.Name, Price = r.Price, Image = r.Image });
     await db.SaveChangesAsync();
     return Results.Ok();
 }).RequireAuthorization(Role("store"));
@@ -93,9 +96,10 @@ api.MapPost("/products", async (ProductInput r, ClaimsPrincipal me, Db db) =>
 api.MapPut("/products/{id:int}", async (int id, ProductInput r, ClaimsPrincipal me, Db db) =>
 {
     if (string.IsNullOrWhiteSpace(r.Name) || r.Price <= 0) return Results.BadRequest("Enter a name and a price");
+    if (r.Image is not null && (!r.Image.StartsWith("data:image/") || r.Image.Length > 500_000)) return Results.BadRequest("Choose a smaller image");
     var uid = Id(me);
     var n = await db.Products.Where(p => p.Id == id && db.Stores.Any(s => s.Id == p.StoreId && s.OwnerId == uid))
-        .ExecuteUpdateAsync(x => x.SetProperty(p => p.Name, r.Name).SetProperty(p => p.Price, r.Price));
+        .ExecuteUpdateAsync(x => x.SetProperty(p => p.Name, r.Name).SetProperty(p => p.Price, r.Price).SetProperty(p => p.Image, p => r.Image ?? p.Image));
     return n == 1 ? Results.Ok() : Results.NotFound();
 }).RequireAuthorization(Role("store"));
 
@@ -162,14 +166,14 @@ app.Run("http://localhost:5000");
 
 record Register(string Name, string Email, string Password, string Role);
 record Login(string Email, string Password);
-record ProductInput(string Name, decimal Price);
+record ProductInput(string Name, decimal Price, string? Image);
 record ItemInput(int ProductId, int Quantity);
 record OrderInput(int StoreId, string Address, List<ItemInput> Items);
 record StatusInput(string Status);
 
 class User { public int Id { get; set; } public string Name { get; set; } = ""; public string Email { get; set; } = ""; public string PasswordHash { get; set; } = ""; public string Role { get; set; } = "customer"; }
 class Store { public int Id { get; set; } public int OwnerId { get; set; } public string Name { get; set; } = ""; }
-class Product { public int Id { get; set; } public int StoreId { get; set; } public string Name { get; set; } = ""; public decimal Price { get; set; } }
+class Product { public int Id { get; set; } public int StoreId { get; set; } public string Name { get; set; } = ""; public decimal Price { get; set; } public string? Image { get; set; } }
 class Order { public int Id { get; set; } public int CustomerId { get; set; } public int StoreId { get; set; } public int? RiderId { get; set; } public string Address { get; set; } = ""; public decimal Total { get; set; } public string Status { get; set; } = "placed"; public DateTime CreatedAt { get; set; } = DateTime.UtcNow; public List<OrderItem> Items { get; set; } = []; }
 class OrderItem { public int Id { get; set; } public int OrderId { get; set; } public int ProductId { get; set; } public string Name { get; set; } = ""; public decimal UnitPrice { get; set; } public int Quantity { get; set; } }
 

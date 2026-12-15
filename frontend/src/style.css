@@ -42,3 +42,52 @@ mark.cancelled { background:#fbdcdc; }
 .auth .logo { font-size:3rem; }
 .auth p { color:var(--muted); }
 .auth form { flex-direction:column; align-items:stretch; margin-top:18px; }
+
+/* Scooter on the order bar */
+.road { position:relative; height:34px; margin-top:12px; }
+.rider { position:absolute; bottom:0; font-size:1.8rem; line-height:1; transform:translateX(-100%); transition:left 1.2s ease-in-out; }
+.rider i { display:block; font-style:normal; transform:scaleX(-1); animation:bump .5s ease-in-out infinite alternate; }
+.rider.arrived i { animation:none; }
+.road + .track { margin-top:2px; }
+
+/* Background scene on every page */
+.scene { position:fixed; inset:0; z-index:-1; overflow:hidden; pointer-events:none; background:linear-gradient(#cfe8ef, #fff3d6); }
+main { padding-bottom:120px; }
+.auth { margin-top:5vh; padding-bottom:32px; box-shadow:0 18px 50px rgba(18,38,58,.18); }
+section > h2 { display:table; background:#fff; padding:4px 16px; border-radius:10px; }
+article, .product { box-shadow:0 8px 24px rgba(18,38,58,.12); }
+.empty { background:rgba(255,255,255,.9); }
+.city { position:absolute; left:0; right:0; bottom:80px; display:flex; align-items:flex-end; gap:6px; }
+.city b { flex:1; border-radius:8px 8px 0 0; opacity:.3; background:var(--go) repeating-linear-gradient(transparent 0 14px, #fff 14px 22px); }
+.city b:nth-child(even) { background-color:var(--ink); }
+.highway { position:absolute; left:0; right:0; bottom:0; height:80px; background:var(--ink); }
+.highway::after { content:""; position:absolute; left:0; right:0; top:38px; height:5px; background:repeating-linear-gradient(90deg, var(--sun) 0 30px, transparent 30px 60px); }
+.highway span { position:absolute; z-index:1; line-height:1; animation:ride 9s linear infinite; }
+.van { bottom:36px; font-size:3.6rem; }
+.highway .bike { bottom:6px; font-size:3rem; animation-duration:6s; animation-delay:-2s; }
+.float { position:absolute; font-size:3rem; animation:float 3s ease-in-out infinite alternate; }
+.f0 { left:8%; top:14%; } .f1 { left:17%; top:44%; } .f2 { left:6%; top:64%; }
+.f3 { right:9%; top:16%; } .f4 { right:17%; top:42%; } .f5 { right:7%; top:62%; }
+@keyframes bump { to { translate:0 -3px; } }
+@keyframes ride { from { left:-15%; transform:scaleX(-1); } to { left:105%; transform:scaleX(-1); } }
+@keyframes float { to { translate:0 -22px; rotate:8deg; } }
+@media (max-width:1300px) { .float { display:none; } }
+@media (prefers-reduced-motion: reduce) {
+  .float, .highway span, .rider i { animation:none; }
+  .rider { transition:none; }
+  .van { left:15%; transform:scaleX(-1); } .highway .bike { left:70%; transform:scaleX(-1); }
+}
+
+/* Map background for logged-in pages (login keeps the city scene) */
+main:not(.auth) { padding-bottom:32px; }
+.map { position:fixed; inset:0; z-index:-1; pointer-events:none; background-color:#eaf3f1; background-image:linear-gradient(#fff 3px, transparent 3px), linear-gradient(90deg, #fff 3px, transparent 3px); background-size:80px 80px; }
+.map svg { width:100%; height:100%; }
+.map path { fill:none; stroke:var(--go); stroke-width:6; stroke-linecap:round; stroke-dasharray:4 18; animation:route 1.2s linear infinite; }
+.map circle { fill:var(--sun); }
+.map circle.dot { fill:var(--ink); }
+@keyframes route { to { stroke-dashoffset:-22; } }
+@media (prefers-reduced-motion: reduce) { .map path { animation:none; } }
+
+/* Product photos */
+.photo { width:100%; aspect-ratio:4/3; object-fit:cover; border-radius:10px; display:grid; place-items:center; background:var(--bg); color:var(--muted); }
+.thumb { width:56px; height:56px; object-fit:cover; border-radius:8px; }
