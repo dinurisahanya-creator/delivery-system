@@ -91,3 +91,15 @@ main:not(.auth) { padding-bottom:32px; }
 /* Product photos */
 .photo { width:100%; aspect-ratio:4/3; object-fit:cover; border-radius:10px; display:grid; place-items:center; background:var(--bg); color:var(--muted); }
 .thumb { width:56px; height:56px; object-fit:cover; border-radius:8px; }
+
+/* Theme button and dark mode */
+.theme { position:fixed; right:16px; bottom:16px; z-index:10; margin:0; background:var(--sun); border-color:var(--sun); color:#12263a; box-shadow:0 6px 18px rgba(0,0,0,.25); }
+:root[data-theme="dark"] { color-scheme:dark; --ink:#e8eef5; --muted:#9db0c3; --bg:#0d1722; --card:#172534; --line:#31465b; --go:#1b8f83; }
+[data-theme="dark"] header, [data-theme="dark"] .highway { background:#08111b; }
+[data-theme="dark"] header { color:#e8eef5; }
+[data-theme="dark"] section > h2, [data-theme="dark"] .empty { background:var(--card); }
+[data-theme="dark"] button.plain, [data-theme="dark"] button.store:not(.on), [data-theme="dark"] button.link { color:#6fd3c6; }
+[data-theme="dark"] button.store.on, [data-theme="dark"] mark { color:#12263a; }
+[data-theme="dark"] .scene { background:linear-gradient(#0b1626, #24344d); }
+[data-theme="dark"] .city b:nth-child(even) { background-color:#8aa0bb; }
+[data-theme="dark"] .map { background-color:var(--bg); background-image:linear-gradient(#1b2b3c 3px, transparent 3px), linear-gradient(90deg, #1b2b3c 3px, transparent 3px); }

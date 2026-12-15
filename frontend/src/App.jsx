@@ -15,7 +15,17 @@ async function api(path, method = 'GET', body) {
 }
 const run = fn => fn().catch(e => alert(e.message))
 
+function ThemeToggle() {
+  const [theme, setTheme] = useState(() => localStorage.getItem('theme') || 'light')
+  useEffect(() => { document.documentElement.dataset.theme = theme; localStorage.setItem('theme', theme) }, [theme])
+  return <button className="theme" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>{theme === 'dark' ? '☀️ Light' : '🌙 Dark'}</button>
+}
+
 export default function App() {
+  return <><ThemeToggle /><Screens /></>
+}
+
+function Screens() {
   const [user, setUser] = useState(() => JSON.parse(sessionStorage.getItem('user') || 'null'))
   const save = u => { u ? sessionStorage.setItem('user', JSON.stringify(u)) : sessionStorage.removeItem('user'); setUser(u) }
   if (!user) return <Auth onLogin={save} />
